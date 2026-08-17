@@ -2,16 +2,19 @@ from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import time
+import os
 import jwt
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 
 # Configuration
-JWT_SECRET = "supersecretkey"
-JWT_ALGORITHM = "HS256"
+JWT_SECRET = os.getenv('JWT_SECRET', 'supersecretkey')
+JWT_ALGORITHM = 'HS256'
 ACCESS_TOKEN_EXPIRES_SECONDS = 3600
-RATE_LIMIT_PER_MINUTE = 100  # requests per minute
-PAGE_SIZE_DEFAULT = 25
+RATE_LIMIT_PER_MINUTE = int(os.getenv('RATE_LIMIT_PER_MINUTE', '100'))  # requests per minute
+PAGE_SIZE_DEFAULT = int(os.getenv('PAGE_SIZE_DEFAULT', '25'))
+CLIENT_ID = os.getenv('OAS_CLIENT_ID', 'my_client')
+CLIENT_SECRET = os.getenv('OAS_CLIENT_SECRET', 'secret')
 
 app = FastAPI(title="Mock SaaS API - Customers")
 
@@ -83,7 +86,7 @@ def verify_token(token: str) -> Dict[str, Any]:
 @app.post("/oauth/token")
 async def oauth_token(req: OAuthRequest):
     # For demo purposes accept one client id/secret pair
-    if req.client_id != "my_client" or req.client_secret != "secret":
+    if req.client_id != CLIENT_ID or req.client_secret != CLIENT_SECRET:
         raise HTTPException(status_code=401, detail={"message": "Invalid client credentials"})
     token = create_access_token(req.client_id)
     return {"access_token": token, "expires_in": ACCESS_TOKEN_EXPIRES_SECONDS}
@@ -123,3 +126,4 @@ async def get_customers(request: Request, cursor: Optional[int] = None, page_siz
 @app.get("/health")
 async def health():
     return {"status": "ok", "now": datetime.utcnow().isoformat()}
+
